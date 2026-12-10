@@ -19,6 +19,7 @@ import type {
   Priority,
   OpportunityStatus,
   AssessmentLevel,
+  DbNotification,
 } from './database.types';
 
 export type {
@@ -37,6 +38,7 @@ export type {
   DbSystemSetting,
   DbSourceRegistry,
   DbCrmNomination,
+  DbNotification,
 };
 
 export const TABLE_NAMES = {
@@ -115,6 +117,7 @@ export async function updateUser(id: string, updates: Partial<DbUser>): Promise<
 
 export async function fetchDepartments(): Promise<DbDepartment[]> {
   const { data, error } = await supabase.from('departments').select('*').order('name');
+  console.log('Fetched departments:', data, 'Error:', error);
   if (error) throw error;
   return data as DbDepartment[];
 }
@@ -236,6 +239,8 @@ export async function fetchReviews(opportunityId: string): Promise<DbReview[]> {
   return data as DbReview[];
 }
 
+
+
 export async function createReview(review: {
   opportunity_id: string;
   reviewer_id?: string | null;
@@ -243,23 +248,41 @@ export async function createReview(review: {
   disposition?: string | null;
   comments?: string | null;
   reviewed_at?: string | null;
+  fit_assessment?: string | null;
+  person_assessment?: string | null;
+  timing_assessment?: string | null;
+  findings?: string | null;
+  review_notes?: string | null;
+  missing_information?: string | null;
+  evidence_reviewed?: boolean;
 }): Promise<DbReview> {
-  const insertPayload: Record<string, unknown> = {
+  const insertPayload = {
     opportunity_id: review.opportunity_id,
     reviewer_id: review.reviewer_id ?? null,
     review_status: review.review_status ?? 'pending',
+    disposition: review.disposition ?? null,
+    comments: review.comments ?? null,
+    reviewed_at: review.reviewed_at ?? null,
+    fit_assessment: review.fit_assessment ?? null,
+    person_assessment: review.person_assessment ?? null,
+    timing_assessment: review.timing_assessment ?? null,
+    findings: review.findings ?? null,
+    review_notes: review.review_notes ?? null,
+    missing_information: review.missing_information ?? null,
+    evidence_reviewed: review.evidence_reviewed ?? false,
   };
-  if (review.disposition !== undefined) insertPayload.disposition = review.disposition;
-  if (review.comments !== undefined) insertPayload.comments = review.comments;
-  if (review.reviewed_at !== undefined) insertPayload.reviewed_at = review.reviewed_at;
+
   const { data, error } = await supabase
     .from('reviews')
     .insert(insertPayload)
     .select()
     .single();
+
   if (error) throw error;
   return data as DbReview;
 }
+
+
 
 export async function updateReview(id: string, updates: Partial<DbReview>): Promise<DbReview> {
   const { data, error } = await supabase.from('reviews').update(updates).eq('id', id).select().single();
@@ -414,4 +437,17 @@ export async function createCrmNomination(nomination: {
     .single();
   if (error) throw error;
   return data as DbCrmNomination;
+}
+
+export async function fetchNotifications(
+  recipientId: string
+): Promise<DbNotification[]> {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('recipient_id', recipientId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data as DbNotification[];
 }

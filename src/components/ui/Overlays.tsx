@@ -265,13 +265,13 @@ export const Modal = ({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative w-full rounded-2xl bg-card border border-border shadow-xl animate-scale-in',
-          modalSizes[size],
-          className
-        )}
+  'relative flex w-full flex-col max-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl bg-card border border-border shadow-xl animate-scale-in',
+  modalSizes[size],
+  className
+)}
       >
         {(title || description) && (
-          <div className="px-6 pt-6 pb-2">
+          <div className="shrink-0 px-6 pt-6 pb-2">
             {title && <h2 className="text-lg font-semibold text-foreground">{title}</h2>}
             {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
           </div>
@@ -284,9 +284,13 @@ export const Modal = ({
         >
           <X className="h-4 w-4" />
         </IconButton>
-        {children && <div className="px-6 py-4">{children}</div>}
+        {children && (
+  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">
+    {children}
+  </div>
+)}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-border">
+          <div className="flex shrink-0 items-center justify-end gap-3 px-6 py-4 border-t border-border">
             {footer}
           </div>
         )}

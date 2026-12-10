@@ -58,7 +58,6 @@ import {
   CircleDashed,
   Eye,
   Archive,
-  Trash2,
   Save,
   ArrowRight,
   Beaker,
@@ -346,7 +345,7 @@ function ContactField({ icon, label, value, isLink }: { icon: React.ReactNode; l
       </span>
       {value ? (
         isLink ? (
-          <a href={`https://${value}`} target="_blank" rel="noopener noreferrer" className="text-xs text-foreground hover:underline inline-flex items-center gap-1">
+          <a href={`${value}`} target="_blank" rel="noopener noreferrer" className="text-xs text-foreground hover:underline inline-flex items-center gap-1">
             {value}
             <ExternalLink className="h-3 w-3" />
           </a>
@@ -949,86 +948,6 @@ function ResearchSummarySection({ detail }: { detail: OpportunityDetail }) {
 
 /* ─── SECTION 5: Account Manager Review ─── */
 
-interface AMReviewData {
-  fitAssessment: string;
-  personAssessment: string;
-  timingAssessment: string;
-  findings: string;
-  missingInfo: string;
-  notes: string;
-  reviewStatus: 'not_started' | 'in_progress' | 'completed' | 'returned';
-}
-
-function AccountManagerReviewSection({ reviewData, reviewRecords }: {
-  reviewData: AMReviewData;
-  reviewRecords: ReviewRecord[];
-}) {
-  const statusConfig: Record<AMReviewData['reviewStatus'], { label: string; variant: 'default' | 'warning' | 'success' | 'critical' }> = {
-    not_started: { label: 'Not Started', variant: 'default' },
-    in_progress: { label: 'In Progress', variant: 'warning' },
-    completed: { label: 'Completed', variant: 'success' },
-    returned: { label: 'Returned', variant: 'critical' },
-  };
-  const sc = statusConfig[reviewData.reviewStatus];
-
-  return (
-    <Card>
-      <CardHeader>
-        <SectionHeader
-          title="Account Manager Review"
-          description="The Account Manager's own assessment of this opportunity, separate from automated intelligence."
-          icon={<NotebookPen className="h-4 w-4" />}
-          actions={<Badge variant={sc.variant} dot size="sm">{sc.label}</Badge>}
-        />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <ReviewFieldDisplay label="FIT Assessment" value={reviewData.fitAssessment} />
-          <ReviewFieldDisplay label="PERSON Assessment" value={reviewData.personAssessment} />
-          <ReviewFieldDisplay label="TIMING Assessment" value={reviewData.timingAssessment} />
-        </div>
-        <ReviewFieldDisplay label="Findings" value={reviewData.findings} fullWidth />
-        <ReviewFieldDisplay label="Missing Information" value={reviewData.missingInfo} fullWidth />
-        <ReviewFieldDisplay label="Notes" value={reviewData.notes} fullWidth />
-
-        {reviewRecords.length > 0 && (
-          <div className="flex flex-col gap-2 pt-2 border-t border-border">
-            <p className="text-2xs font-bold text-muted-foreground uppercase tracking-wide">Review History</p>
-            {reviewRecords.map((rec) => (
-              <div key={rec.id} className="rounded-lg border border-border p-3">
-                <div className="flex items-center gap-2 mb-1">
-                  {rec.action.includes('Completed') ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                  ) : rec.action.includes('Returned') ? (
-                    <Undo2 className="h-3.5 w-3.5 text-critical" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5 text-warning" />
-                  )}
-                  <span className="text-sm font-medium text-foreground">{rec.action}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">by {rec.actor} · {rec.timestamp}</p>
-                {rec.reason && <p className="text-xs text-muted-foreground mt-1"><span className="font-medium">Reason:</span> {rec.reason}</p>}
-                {rec.assessment?.findings && <p className="text-xs text-muted-foreground mt-1"><span className="font-medium">Findings:</span> {rec.assessment.findings}</p>}
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function ReviewFieldDisplay({ label, value, fullWidth }: { label: string; value: string; fullWidth?: boolean }) {
-  return (
-    <div className={cn('rounded-lg border border-border p-3', fullWidth && 'w-full')}>
-      <p className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">{label}</p>
-      <p className={cn('text-sm', value ? 'text-foreground' : 'text-muted-foreground italic')}>
-        {value || 'Not yet completed'}
-      </p>
-    </div>
-  );
-}
-
 /* ─── SECTION 6: Ownership ─── */
 
 function OwnershipSection({ opp, currentAccountManager, assignmentRecords, slaStatus, getDeptLeaderName, getAccountManagerName }: {
@@ -1414,19 +1333,30 @@ function ActionsSection({ role, status, onAction }: {
               <Beaker className="h-3.5 w-3.5 text-warning" />
               <p className="text-2xs font-bold text-warning uppercase tracking-wide">Prototype Test Control</p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              iconLeft={<Trash2 className="h-3.5 w-3.5" />}
-              onClick={() => onAction('delete_test_record')}
-              className={cn(
-                'w-full justify-center text-critical dark:text-critical-light border-critical/20 hover:bg-critical/5',
-              )}
-            >
-              Delete Test Record
-            </Button>
-            <p className="text-2xs text-muted-foreground italic mt-1 px-1">
-              Permanently removes this test record from the prototype only. No backend deletion is implemented — this will not affect real CRM data.
+            {status === 'archived' ? (
+  <Button
+    variant="outline"
+    size="sm"
+    iconLeft={<Archive className="h-3.5 w-3.5" />}
+    onClick={() => onAction('restore')}
+    className="w-full justify-center"
+  >
+    Restore Opportunity
+  </Button>
+) : (
+  <Button
+    variant="outline"
+    size="sm"
+    iconLeft={<Archive className="h-3.5 w-3.5" />}
+    onClick={() => onAction('archive')}
+    className={cn(
+      'w-full justify-center text-critical dark:text-critical-light border-critical/20 hover:bg-critical/5',
+    )}
+  >
+    Archive Opportunity
+  </Button>
+)}<p className="w-full justify-center">
+            
             </p>
           </div>
         )}
@@ -1863,77 +1793,6 @@ function ArchiveModal({ open, onClose, onConfirm, opp }: {
   );
 }
 
-/* ─── Delete Test Record Modal ─── */
-
-function DeleteTestRecordModal({ open, onClose, onConfirm, opp }: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  opp: Opportunity;
-}) {
-  const [confirmText, setConfirmText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleConfirm = () => {
-    if (confirmText !== 'DELETE' || submitting) return;
-    setSubmitting(true);
-    window.setTimeout(() => {
-      onConfirm();
-      setConfirmText('');
-      setSubmitting(false);
-    }, 600);
-  };
-
-  const handleClose = () => {
-    setConfirmText('');
-    onClose();
-  };
-
-  return (
-    <Modal
-      open={open}
-      onClose={handleClose}
-      title="Delete Test Record — Prototype Only"
-      description="Administrator-only prototype control. This permanently removes the test record from the prototype interface. This action cannot be undone."
-      size="md"
-      footer={
-        <>
-          <Button variant="secondary" size="md" onClick={handleClose} disabled={submitting}>Cancel</Button>
-          <Button variant="destructive" size="md" iconLeft={<Trash2 className="h-4 w-4" />} onClick={handleConfirm} disabled={confirmText !== 'DELETE' || submitting} loading={submitting}>
-            {submitting ? 'Deleting...' : 'Delete Permanently'}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3 rounded-lg border border-critical/20 bg-critical/5 p-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-critical/10 text-critical dark:text-critical-light shrink-0">
-            <Trash2 className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-foreground">Permanent Deletion</p>
-            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-              You are about to permanently delete the test record for <span className="font-medium text-foreground">{opp.company}</span>. This is only for removing test data from the prototype and does not implement backend deletion logic.
-            </p>
-          </div>
-        </div>
-        <div>
-          <label htmlFor="delete-confirm" className="text-sm font-medium text-foreground mb-1.5 block">
-            Type <span className="font-mono font-bold text-critical">DELETE</span> to confirm
-          </label>
-          <input
-            id="delete-confirm"
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
-            placeholder="DELETE"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground/70 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-critical/30 focus:border-critical/30"
-          />
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 /* ─── Nomination Confirmation Modal ─── */
 
 function NominationConfirmModal({ open, onClose, onConfirm, opp, detail, statusLabel, reviewRecords }: {
@@ -2305,7 +2164,7 @@ export function OpportunityDetailPage({
   const [notNominatableModalOpen, setNotNominatableModalOpen] = useState(false);
   const [deferModalOpen, setDeferModalOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
-  const [deleteTestModalOpen, setDeleteTestModalOpen] = useState(false);
+  
   const [addNoteModalOpen, setAddNoteModalOpen] = useState(false);
   const [missingInfoModalOpen, setMissingInfoModalOpen] = useState(false);
   const [routeModalOpen, setRouteModalOpen] = useState(false);
@@ -2315,15 +2174,6 @@ export function OpportunityDetailPage({
   const [assignmentRecords, setAssignmentRecords] = useState<AssignmentRecord[]>([]);
   const [reviewRecords, setReviewRecords] = useState<ReviewRecord[]>([]);
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>(detail?.timeline ?? []);
-  const [amReviewData, setAmReviewData] = useState<AMReviewData>({
-    fitAssessment: '',
-    personAssessment: '',
-    timingAssessment: '',
-    findings: '',
-    missingInfo: '',
-    notes: '',
-    reviewStatus: 'not_started',
-  });
   const [slaWorkflow, setSlaWorkflow] = useState<SlaWorkflowData>(
     opp?.sla ?? { department: { assignedAt: null, deadline: null, completedAt: null }, review: { assignedAt: null, deadline: null, completedAt: null } },
   );
@@ -2349,14 +2199,45 @@ export function OpportunityDetailPage({
       if (dbReviews.length > 0) {
         setReviewRecords((prev) => {
           const existingIds = new Set(prev.map((r) => r.id));
-          const mapped: ReviewRecord[] = dbReviews.map((r) => ({
-            id: r.id,
-            actor: 'Reviewer',
-            action: r.review_status === 'approved' ? 'Submitted as Reviewed' : r.review_status === 'returned' ? 'Returned for Review' : 'Review Saved (Draft)',
-            timestamp: new Date(r.reviewed_at ?? r.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
-            disposition: r.disposition ?? (r.review_status === 'approved' ? 'approved' : r.review_status === 'returned' ? 'returned' : undefined),
-            notes: r.comments ?? undefined,
-          })).filter((r) => !existingIds.has(r.id));
+          
+const mapped: ReviewRecord[] = dbReviews.map((r) => ({
+  id: r.id,
+  actor: 'Reviewer',
+  action:
+    r.review_status === 'approved'
+      ? 'Submitted as Reviewed'
+      : r.review_status === 'returned'
+        ? 'Returned for Review'
+        : 'Review Saved (Draft)',
+  timestamp: new Date(r.reviewed_at ?? r.created_at).toLocaleString(
+    'en-US',
+    {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }
+  ),
+  disposition:
+    r.disposition ??
+    (r.review_status === 'approved'
+      ? 'approved'
+      : r.review_status === 'returned'
+        ? 'returned'
+        : undefined),
+  notes: r.comments ?? undefined,
+  assessment: {
+    fit: (r.fit_assessment ?? '') as ReviewAssessmentData['fit'],
+    person: (r.person_assessment ?? '') as ReviewAssessmentData['person'],
+    timing: (r.timing_assessment ?? '') as ReviewAssessmentData['timing'],
+   findings: r.finding ?? r.comments ?? '',
+    notes: r.review_notes ?? '',
+    missingInfo: r.missing_information ?? '',
+    evidenceReviewed: r.evidence_reviewed ?? false,
+  },
+})).filter((r) => !existingIds.has(r.id));
+
           return [...mapped, ...prev];
         });
       }
@@ -2478,19 +2359,30 @@ export function OpportunityDetailPage({
       return;
     }
     if (action === 'start_review') {
-      const prev = currentStatus;
-      const nowIso = getNow().toISOString();
-      const newSla: SlaWorkflowData = {
-        ...slaWorkflow,
-        review: { assignedAt: nowIso, deadline: createDeadline(nowIso), completedAt: null },
-      };
-      setSlaWorkflow(newSla);
-      setCurrentStatus('in_review');
-      updateOpportunity(opp.id, { status: 'in_review', sla: newSla });
-      addTimelineEvent('Review started', { previousStatus: prev, newStatus: 'in_review', accountManager: currentAccountManager ? (getAccountManagerName(currentAccountManager) ?? currentAccountManager) : null });
-      toast({ title: 'Review Started', description: `${opp.company} — ${opp.title}`, variant: 'success' });
-      return;
-    }
+  const prev = currentStatus;
+
+  setCurrentStatus('in_review');
+
+  updateOpportunity(opp.id, {
+    status: 'in_review',
+  });
+
+  addTimelineEvent('Review started', {
+    previousStatus: prev,
+    newStatus: 'in_review',
+    accountManager: currentAccountManager
+      ? (getAccountManagerName(currentAccountManager) ?? currentAccountManager)
+      : null,
+  });
+
+  toast({
+    title: 'Review Started',
+    description: `${opp.company} — ${opp.title}`,
+    variant: 'success',
+  });
+
+  return;
+}
     if (action === 'add_note') {
       setAddNoteModalOpen(true);
       return;
@@ -2533,14 +2425,43 @@ export function OpportunityDetailPage({
       setNotNominatableModalOpen(true);
       return;
     }
-    if (action === 'archive') {
-      setArchiveModalOpen(true);
-      return;
-    }
-    if (action === 'delete_test_record') {
-      setDeleteTestModalOpen(true);
-      return;
-    }
+    if (action === 'restore') {
+  const restoreStatus = opp.previousStatus;
+
+  if (!restoreStatus) {
+    toast({
+      title: 'Cannot Restore',
+      description: 'The original workflow status could not be found.',
+      variant: 'warning',
+    });
+    return;
+  }
+
+  setCurrentStatus(restoreStatus);
+  setPreviousStatus(null);
+
+  updateOpportunity(opp.id, {
+    status: restoreStatus,
+    previousStatus: null,
+  });
+
+  addTimelineEvent('Opportunity restored from archive', {
+    previousStatus: 'archived',
+    newStatus: restoreStatus,
+  });
+
+  toast({
+    title: 'Opportunity Restored',
+    description: `${opp.company} — ${opp.title} has been restored.`,
+    variant: 'success',
+  });
+
+  return;
+}
+   if (action === 'archive') {
+  setArchiveModalOpen(true);
+  return;
+}
     if (action === 'route_to_dept') {
       setRouteModalOpen(true);
       return;
@@ -2593,15 +2514,6 @@ export function OpportunityDetailPage({
       assessment,
     };
     setReviewRecords((prev) => [record, ...prev]);
-    setAmReviewData({
-      fitAssessment: assessment.fit,
-      personAssessment: assessment.person,
-      timingAssessment: assessment.timing,
-      findings: assessment.findings,
-      missingInfo: assessment.missingInfo,
-      notes: assessment.notes,
-      reviewStatus: 'in_progress',
-    });
     addTimelineEvent('Review saved as draft', { previousStatus: 'in_review', newStatus: 'in_review' });
     createReview({
       opportunity_id: opp.id,
@@ -2613,7 +2525,34 @@ export function OpportunityDetailPage({
     toast({ title: 'Review Saved', description: `${opp.company} — Draft saved.`, variant: 'success' });
   };
 
-  const handleSubmitReview = (assessment: ReviewAssessmentData) => {
+  
+const handleSubmitReview = async (assessment: ReviewAssessmentData) => {
+  const newSla: SlaWorkflowData = {
+    ...slaWorkflow,
+    review: {
+      ...slaWorkflow.review,
+      completedAt: getNow().toISOString(),
+    },
+  };
+
+  try {
+    await createReview({
+      opportunity_id: opp.id,
+      reviewer_id: dbUserId,
+      review_status: 'approved',
+      disposition: 'approved',
+      comments: assessment.findings,
+      reviewed_at: new Date().toISOString(),
+
+      fit_assessment: assessment.fit || null,
+      person_assessment: assessment.person || null,
+      timing_assessment: assessment.timing || null,
+      findings: assessment.findings || null,
+      review_notes: assessment.notes || null,
+      missing_information: assessment.missingInfo || null,
+      evidence_reviewed: assessment.evidenceReviewed,
+    });
+
     const record: ReviewRecord = {
       id: `rev-${Date.now()}`,
       actor: user!.name,
@@ -2621,31 +2560,38 @@ export function OpportunityDetailPage({
       timestamp: nowTimestamp(),
       assessment,
     };
+
     setReviewRecords((prev) => [record, ...prev]);
-    setAmReviewData({
-      fitAssessment: assessment.fit,
-      personAssessment: assessment.person,
-      timingAssessment: assessment.timing,
-      findings: assessment.findings,
-      missingInfo: assessment.missingInfo,
-      notes: assessment.notes,
-      reviewStatus: 'completed',
-    });
+
     setCurrentStatus('reviewed');
-    const newSla: SlaWorkflowData = { ...slaWorkflow, review: { ...slaWorkflow.review, completedAt: getNow().toISOString() } };
     setSlaWorkflow(newSla);
-    updateOpportunity(opp.id, { status: 'reviewed', sla: newSla });
-    addTimelineEvent('Submitted as Reviewed — ready for Administrator decision', { previousStatus: 'in_review', newStatus: 'reviewed' });
-    createReview({
-      opportunity_id: opp.id,
-      reviewer_id: dbUserId,
-      review_status: 'approved',
-      disposition: 'approved',
-      comments: assessment.findings,
-      reviewed_at: new Date().toISOString(),
-    }).catch((err) => console.error('Failed to submit review to DB:', err));
-    toast({ title: 'Submitted as Reviewed', description: `${opp.company} — ${opp.title} is now ready for Administrator decision.`, variant: 'success' });
-  };
+
+    await updateOpportunity(opp.id, {
+      status: 'reviewed',
+      sla: newSla,
+    });
+
+    addTimelineEvent(
+      'Submitted as Reviewed — ready for Administrator decision',
+      { previousStatus: 'in_review', newStatus: 'reviewed' }
+    );
+
+    toast({
+      title: 'Submitted as Reviewed',
+      description: `${opp.company} — ${opp.title} is now ready for Administrator decision.`,
+      variant: 'success',
+    });
+  } catch (err) {
+    console.error('Failed to submit review:', err);
+
+    toast({
+  title: 'Submission failed',
+  description: 'The review could not be saved. Please try again.',
+  variant: 'default',
+});
+  }
+};
+
 
   const handleReturnConfirm = (reason: string, notes: string) => {
     const prevStatus = currentStatus;
@@ -2665,7 +2611,6 @@ export function OpportunityDetailPage({
       decisionMaker: user!.name,
     };
     setReviewRecords((prev) => [record, ...prev]);
-    setAmReviewData((prev) => ({ ...prev, reviewStatus: 'returned' }));
     addTimelineEvent(`Returned for Review: ${reason}`, { previousStatus: prevStatus, newStatus: 'returned_for_review', reason });
     createReview({
       opportunity_id: opp.id,
@@ -2765,7 +2710,10 @@ export function OpportunityDetailPage({
     const prevStatus = currentStatus;
     setPreviousStatus(prevStatus);
     setCurrentStatus('archived');
-    updateOpportunity(opp.id, { status: 'archived' });
+    updateOpportunity(opp.id, {
+  status: 'archived',
+  previousStatus: prevStatus,
+});
     const record: ReviewRecord = {
       id: `rev-${Date.now()}`,
       actor: user!.name,
@@ -2784,32 +2732,59 @@ export function OpportunityDetailPage({
     setArchiveModalOpen(false);
   };
 
-  const handleDeleteTestConfirm = () => {
-    addTimelineEvent('Test record deleted by Administrator (prototype only)', { previousStatus: currentStatus, newStatus: null });
-    toast({ title: 'Test Record Deleted', description: `${opp.company} — Test record removed from prototype.`, variant: 'warning' });
-    setDeleteTestModalOpen(false);
-    onBack();
-  };
 
-  const handleRouteConfirm = (department: string) => {
-    const prev = currentStatus;
-    const nowIso = getNow().toISOString();
-    const newSla: SlaWorkflowData = {
-      ...slaWorkflow,
-      department: { assignedAt: nowIso, deadline: createDeadline(nowIso), completedAt: null },
-    };
-    setSlaWorkflow(newSla);
-    setCurrentStatus('assigned_to_dept');
-    updateOpportunity(opp.id, { department, status: 'assigned_to_dept', sla: newSla, department_id: department });
-    addTimelineEvent(`Routed to ${department}`, { previousStatus: prev, newStatus: 'assigned_to_dept', department });
+
+  const handleRouteConfirm = (departmentId: string) => {
+  const selectedDepartment = getDepartmentNames().find(
+    (dept) => dept.id === departmentId
+  );
+
+  if (!selectedDepartment) {
     toast({
-      title: 'Opportunity routed',
-      description: `${opp.company} — ${opp.title} has been routed to ${department}.`,
-      variant: 'success',
+      title: 'Routing failed',
+      description: 'The selected department could not be found.',
+      variant: 'default',
     });
-    setRouteModalOpen(false);
+    return;
+  }
+
+  const departmentName = selectedDepartment.name;
+  const prev = currentStatus;
+  const nowIso = getNow().toISOString();
+
+  const newSla: SlaWorkflowData = {
+    ...slaWorkflow,
+    department: {
+      assignedAt: nowIso,
+      deadline: createDeadline(nowIso),
+      completedAt: null,
+    },
   };
 
+  setSlaWorkflow(newSla);
+  setCurrentStatus('assigned_to_dept');
+
+  updateOpportunity(opp.id, {
+    department: departmentName,
+    department_id: departmentId,
+    status: 'assigned_to_dept',
+    sla: newSla,
+  });
+
+  addTimelineEvent(`Routed to ${departmentName}`, {
+    previousStatus: prev,
+    newStatus: 'assigned_to_dept',
+    department: departmentName,
+  });
+
+  toast({
+    title: 'Opportunity routed',
+    description: `${opp.company} — ${opp.title} has been routed to ${departmentName}.`,
+    variant: 'success',
+  });
+
+  setRouteModalOpen(false);
+};
   const handleAddNoteConfirm = (note: string) => {
     addTimelineEvent(`Note added: ${note.slice(0, 80)}${note.length > 80 ? '…' : ''}`, { previousStatus: currentStatus, newStatus: currentStatus });
     toast({ title: 'Note Added', description: `${opp.company} — Your note has been recorded.`, variant: 'success' });
@@ -2869,8 +2844,7 @@ export function OpportunityDetailPage({
           {/* SECTION 4c — AI Findings */}
           {detail && <AiFindingsSection detail={detail} />}
 
-          {/* SECTION 5 — Account Manager Review */}
-          <AccountManagerReviewSection reviewData={amReviewData} reviewRecords={reviewRecords} />
+          
 
           {/* Review Workspace (existing interactive component) */}
           <ReviewWorkspace
@@ -2987,15 +2961,7 @@ export function OpportunityDetailPage({
         opp={currentOpp}
       />
 
-      {/* Delete Test Record Modal (admin only) */}
-      {role === 'administrator' && (
-        <DeleteTestRecordModal
-          open={deleteTestModalOpen}
-          onClose={() => setDeleteTestModalOpen(false)}
-          onConfirm={handleDeleteTestConfirm}
-          opp={currentOpp}
-        />
-      )}
+
 
       {/* Add Note Modal */}
       <AddNoteModal

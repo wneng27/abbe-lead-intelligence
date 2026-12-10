@@ -1,3 +1,5 @@
+import type { SlaWorkflowData } from '@/lib/sla';
+
 export type Role = 'administrator' | 'sales_leader' | 'account_manager';
 
 export type Priority = 'critical' | 'high' | 'medium' | 'low';
@@ -59,6 +61,7 @@ export interface DbCompany {
 }
 
 export interface DbContact {
+  job_title: string | null;
   id: string;
   company_id: string;
   name: string;
@@ -101,12 +104,14 @@ export interface DbOpportunity {
   id: string;
   company_id: string;
   status: OpportunityStatus;
+  previous_status: OpportunityStatus | null;
   priority: Priority;
   department_id: string | null;
   sales_leader_id: string | null;
   account_manager_id: string | null;
   created_at: string;
   updated_at: string | null;
+  sla: SlaWorkflowData | null;
   fit_score: AssessmentLevel | number | null;
   fit_score_value: number | null;
   person_score_value: number | null;
@@ -127,6 +132,7 @@ export interface DbOpportunitySource {
   source_id: string;
 }
 
+
 export interface DbReview {
   id: string;
   opportunity_id: string;
@@ -136,7 +142,16 @@ export interface DbReview {
   comments: string | null;
   reviewed_at: string | null;
   created_at: string;
+
+  fit_assessment: string | null;
+  person_assessment: string | null;
+  timing_assessment: string | null;
+  finding: string | null;
+  review_notes: string | null;
+  missing_information: string | null;
+  evidence_reviewed: boolean;
 }
+
 
 export interface DbActivityLog {
   id: string;
@@ -144,6 +159,19 @@ export interface DbActivityLog {
   action: string;
   timestamp: string;
   opportunity_id: string | null;
+}
+
+export interface DbNotification {
+  id: string;
+  recipient_id: string;
+  opportunity_id: string | null;
+  type: string;
+  category: string;
+  title: string;
+  message: string;
+  company: string;
+  read: boolean;
+  created_at: string;
 }
 
 export interface DbCrmNomination {
@@ -180,6 +208,7 @@ export interface DbSourceRegistry {
 }
 
 export const TABLE_NAMES = {
+  notifications: 'notifications',
   users: 'users',
   departments: 'departments',
   companies: 'companies',

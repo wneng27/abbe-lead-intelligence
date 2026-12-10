@@ -21,3 +21,17 @@ dist-ssr
 *.sln
 *.sw?
 .env
+.env.local
+
+
+# Temporary password and login test scripts
+scripts/reset-genalyn-password.mjs
+scripts/reset-kristia-password.mjs
+scripts/test-password-input.mjs
+scripts/verify-genalyn-login.mjs
+scripts/verify-kristia-login.mjs
+scripts/verify-kristia.mjs
+
+
+# Supabase temporary files
+supabase/.temp/

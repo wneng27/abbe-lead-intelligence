@@ -43,6 +43,7 @@ export interface Opportunity {
   accountManager: string | null;
   accountManagerId: string | null;
   status: Status;
+  previousStatus?: Status | null;
   lastUpdated: string;
   discoveredDate: string;
   contactName: string | null;
@@ -79,15 +80,25 @@ export const PRIORITY_SHORT: Record<Priority, string> = {
 };
 
 export function mapDbPriority(dbPriority: string): Priority {
-  switch (dbPriority) {
-    case 'critical': return 'P1';
-    case 'high': return 'P1';
-    case 'medium': return 'P2';
-    case 'low': return 'P3';
-    default: return 'P3';
+  switch (dbPriority?.trim().toUpperCase()) {
+    case 'P1':
+    case 'CRITICAL':
+    case 'HIGH':
+      return 'P1';
+
+    case 'P2':
+    case 'MEDIUM':
+      return 'P2';
+
+    case 'P3':
+    case 'P4':
+    case 'LOW':
+      return 'P3';
+
+    default:
+      return 'P3';
   }
 }
-
 export function mapDbAssessment(level: AssessmentLevel | number | null): AssessmentLevel {
   if (typeof level === 'number') {
     if (level >= 32) return 'strong';
@@ -349,7 +360,7 @@ export async function fetchOpportunityDetailFromDb(opportunityId: string): Promi
     },
     person: {
       contactName: contact?.name ?? null,
-      contactRole: null,
+      contactRole: contact?.job_title ?? null,
       company: company?.company_name ?? '',
       email: contact?.email ?? null,
       phone: contact?.phone ?? null,

@@ -219,7 +219,25 @@ function AuthenticatedApp() {
                   className="hidden xl:flex"
                 />
               )}
-              <NotificationBell />
+              <NotificationBell
+  onNavigateToOpportunity={(opportunityId, notificationType) => {
+    const targetPage =
+      role === 'account_manager' ? 'My Opportunities' : 'Opportunities';
+
+    if (notificationType === 'reviewed_for_admin') {
+      setInitialTab('ready_for_decision');
+    } else if (notificationType === 'review_completed_am') {
+      setInitialTab('submitted');
+    } else if (
+      notificationType === 'review_completed_sales'
+    ) {
+      setInitialTab('ready_for_decision');
+    }
+
+    setSelectedOppId(opportunityId);
+    setActivePage(targetPage);
+  }}
+/>
             </>
           }
         />

@@ -56,6 +56,7 @@ export interface ActivityEntry {
 
 interface OpportunityUpdate {
   status?: Status;
+  previousStatus?: Status | null;
   accountManager?: string | null;
   accountManagerId?: string | null;
   department?: string;
@@ -109,10 +110,7 @@ function mapDbToOpportunity(
           : "weak"
       : "unknown";
 
-  const deptAssignedAt = db.department_id ? db.created_at : null;
-  const reviewAssignedAt = db.account_manager_id
-    ? (db.updated_at ?? db.created_at)
-    : null;
+
 
   return {
     id: db.id,
@@ -137,27 +135,23 @@ function mapDbToOpportunity(
     accountManagerId: db.account_manager_id ?? null,
     departmentId: db.department_id ?? null,
     status: db.status as Status,
+    previousStatus: db.previous_status as Status | null,
     lastUpdated: formatTimestamp(db.updated_at ?? db.created_at),
     discoveredDate: db.created_at,
     contactName: contact?.name ?? null,
     contactRole: null,
-    sla: {
-      department: {
-        assignedAt: deptAssignedAt,
-        deadline: deptAssignedAt ? createDeadline(deptAssignedAt) : null,
-        completedAt: reviewAssignedAt ?? null,
-      },
-      review: {
-        assignedAt: reviewAssignedAt,
-        deadline: reviewAssignedAt ? createDeadline(reviewAssignedAt) : null,
-        completedAt:
-          db.status === "reviewed" ||
-          db.status === "ready_for_admin" ||
-          db.status === "nominated"
-            ? (db.updated_at ?? null)
-            : null,
-      },
-    },
+    sla: db.sla ?? {
+  department: {
+    assignedAt: null,
+    deadline: null,
+    completedAt: null,
+  },
+  review: {
+    assignedAt: null,
+    deadline: null,
+    completedAt: null,
+  },
+},
     totalScore: db.total_score ?? null,
     aiConfidence: db.ai_confidence ?? null,
   };
@@ -262,6 +256,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         for (const u of users) uMap.set(u.id, u);
         setUserMap(uMap);
 
+        console.log(
+  "DEPARTMENT DETAILS:",
+  JSON.stringify(
+    departments.map((d) => ({
+      name: d.name,
+      id: d.id,
+    })),
+    null,
+    2
+  )
+);
+
+console.log(
+  "SALES LEADER DETAILS:",
+  JSON.stringify(
+    users
+      .filter((u) => u.role === "sales_leader")
+      .map((u) => ({
+        name: u.name,
+        role: u.role,
+        department_id: u.department_id,
+        active: u.active,
+      })),
+    null,
+    2
+  )
+);
+
         const contactsByCompany = new Map<string, DbContact[]>();
         for (const c of allContacts) {
           const arr = contactsByCompany.get(c.company_id) ?? [];
@@ -345,21 +367,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const dbUpdates: Record<string, unknown> = {};
       if (updates.status) dbUpdates.status = updates.status;
+      if (updates.previousStatus !== undefined)
+  dbUpdates.previous_status = updates.previousStatus;
       if (updates.lastUpdated) dbUpdates.updated_at = updates.lastUpdated;
       if (updates.department_id !== undefined)
         dbUpdates.department_id = updates.department_id;
       if (updates.accountManagerId !== undefined)
         dbUpdates.account_manager_id = updates.accountManagerId;
+      if (updates.sla !== undefined)
+  dbUpdates.sla = updates.sla;
 
       if (Object.keys(dbUpdates).length > 0) {
-        supabase
-          .from("opportunities")
-          .update(dbUpdates)
-          .eq("id", id)
-          .then(({ error }) => {
-            if (error)
-              console.error("Failed to update opportunity:", error.message);
-          });
+       supabase
+  .from("opportunities")
+  .update(dbUpdates)
+  .eq("id", id)
+  .select("id, status, previous_status")
+  .then(({ data, error }) => {
+    if (error) {
+      console.error("Failed to update opportunity:", error.message);
+    } else {
+      console.log("OPPORTUNITY UPDATE RESULT:", data);
+    }
+  });
       }
     },
     [],
@@ -388,14 +418,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [userMap, user],
   );
 
-  const getAccountManagerName = useCallback(
-    (email: string | null): string | null => {
-      if (!email) return null;
-      const u = Array.from(userMap.values()).find((u) => u.email === email);
-      return u?.name ?? null;
-    },
-    [userMap],
-  );
+const getAccountManagerName = useCallback(
+  (idOrEmail: string | null): string | null => {
+    if (!idOrEmail) return null;
+
+    const u = Array.from(userMap.values()).find(
+      (u) => u.id === idOrEmail || u.email === idOrEmail
+    );
+
+    return u?.name ?? null;
+  },
+  [userMap],
+);
 
   const getDeptLeaderName = useCallback(
     (departmentName: string): string | null => {

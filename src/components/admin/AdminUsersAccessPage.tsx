@@ -665,8 +665,15 @@ export function AdminUsersAccessPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const allUsers = useMemo(() => {
-    return registeredUsers;
-  }, [registeredUsers]);
+  console.table(
+    registeredUsers.map((u) => ({
+      email: u.email,
+      department: u.department,
+    }))
+  );
+
+  return registeredUsers;
+}, [registeredUsers]);
 
   const userRows: UserRow[] = useMemo(() => {
     return allUsers.map((u) => {

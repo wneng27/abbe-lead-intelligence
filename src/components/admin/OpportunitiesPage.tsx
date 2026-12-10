@@ -42,8 +42,9 @@ import {
   Inbox,
   Undo2,
   Send,
-  ArrowRight,
-} from 'lucide-react';
+   ArrowRight,
+  Archive,
+} from 'lucide-react';  
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import {
@@ -104,7 +105,8 @@ export type WorkflowTabKey =
   | 'sla_attention'
   | 'needs_assignment'
   | 'needs_review'
-  | 'submitted';
+  | 'submitted'
+  | 'archived';
 
 interface WorkflowTabConfig {
   key: WorkflowTabKey;
@@ -129,6 +131,7 @@ const TAB_DESCRIPTIONS: Record<WorkflowTabKey, string> = {
   needs_assignment: 'Opportunities in your department awaiting Account Manager assignment.',
   needs_review: 'Opportunities assigned to you that require your review.',
   submitted: 'Opportunities you have submitted for nomination to the CRM.',
+  archived: 'Previously archived opportunities retained for future reference.',
 };
 
 const ADMIN_TABS: WorkflowTabConfig[] = [
@@ -142,6 +145,7 @@ const ADMIN_TABS: WorkflowTabConfig[] = [
   { key: 'nominated', label: 'Nominated', icon: <Trophy className="h-3.5 w-3.5" />, statuses: ['nominated'] },
   { key: 'not_nominatable', label: 'Not Nominatable', icon: <ShieldX className="h-3.5 w-3.5" />, statuses: ['not_nominatable'] },
   { key: 'sla_attention', label: 'SLA Attention', icon: <AlertCircle className="h-3.5 w-3.5" />, statuses: null, slaAttentionOnly: true },
+  { key: 'archived', label: 'Archived', icon: <Archive className="h-3.5 w-3.5" />, statuses: ['archived'] },
 ];
 
 const SALES_LEADER_TABS: WorkflowTabConfig[] = [
@@ -665,9 +669,11 @@ export function OpportunitiesPage({
           const slaStatus = getSlaStatus(o.sla, o.status);
           return slaStatus.currentState === 'breached' || slaStatus.currentState === 'due_soon';
         }).length;
-      } else if (tab.statuses === null) {
-        counts[tab.key] = roleScoped.length;
-      } else {
+      }  else if (tab.statuses === null) {
+  counts[tab.key] = tab.key === 'all'
+    ? roleScoped.filter((o) => o.status !== 'archived').length
+    : roleScoped.length;
+} else {
         let result = roleScoped.filter((o) => tab.statuses!.includes(o.status));
         if (tab.unassignedOnly) {
           result = result.filter((o) => !o.accountManager);
@@ -688,7 +694,11 @@ export function OpportunitiesPage({
         return slaStatus.currentState === 'breached' || slaStatus.currentState === 'due_soon';
       });
     }
-    if (tabConf.statuses === null) return roleScoped;
+    if (tabConf.statuses === null) {
+  return tabConf.key === 'all'
+    ? roleScoped.filter((o) => o.status !== 'archived')
+    : roleScoped;
+}
     let result = roleScoped.filter((o) => tabConf.statuses!.includes(o.status));
     if (tabConf.unassignedOnly) {
       result = result.filter((o) => !o.accountManager);

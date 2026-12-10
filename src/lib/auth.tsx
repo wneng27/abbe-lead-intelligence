@@ -31,6 +31,7 @@ export type { DemoUser } from './navigation';
 export type AuthState = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
 
 export interface AuthUser extends DemoUser {
+  id?: string;
   department?: string;
   departmentId?: string | null;
   active?: boolean;
@@ -117,6 +118,7 @@ function addRemembered(email: string, name: string, role: Role) {
 
 function dbUserToAuthUser(dbUser: DbUser, departmentName?: string): AuthUser {
   return {
+    id: dbUser.id,
     name: dbUser.name,
     email: dbUser.email,
     role: dbUser.role,
@@ -173,42 +175,86 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     salesLeaders.find((sl) => sl.user.email.toLowerCase() === (user?.email ?? '').toLowerCase())?.access ??
     NOT_GRANTED_ACCESS;
 
+  
   useEffect(() => {
     let cancelled = false;
 
     async function loadInitialData() {
-      const { data: deptData, error: deptError } = await supabase.from('departments').select('id, name');
+      let loadedDepartmentMap: Record<string, string> = {};
+
+      const { data: deptData, error: deptError } = await supabase
+        .from('departments')
+        .select('id, name');
+
+        console.log('Department query data:', deptData);
+console.log('Department query error:', deptError);
+
       if (!cancelled && !deptError && deptData) {
         const map: Record<string, string> = {};
-        for (const d of deptData) map[d.id] = d.name;
+
+        for (const d of deptData) {
+          map[d.id] = d.name;
+        }
+
+        loadedDepartmentMap = map;
         setDepartmentMap(map);
+        console.log('Department map:', map);
       }
 
       try {
         const duration = await fetchAccessDurationHours();
-        if (!cancelled) setAccessDurationHours(duration);
+
+        if (!cancelled) {
+          setAccessDurationHours(duration);
+        }
       } catch {
         // keep default 24
       }
 
       try {
         const users = await fetchUsers();
+
         if (cancelled) return;
-        const deptMap = departmentMap;
-        const mapped = users.map((u) => dbUserToRegistered(u, u.department_id ? deptMap[u.department_id] : undefined));
+
+        const mapped = users.map((u) => {
+          const deptName = u.department_id
+            ? loadedDepartmentMap[u.department_id]
+            : undefined;
+
+          return dbUserToRegistered(u, deptName);
+        });
+
         setRegisteredUsers(mapped);
-      } catch {
-        if (!cancelled) setRegisteredUsers([]);
+      } catch (error) {
+        console.error('Failed to load users:', error);
+
+        if (!cancelled) {
+          setRegisteredUsers([]);
+        }
       }
     }
 
     loadInitialData();
-    return () => { cancelled = true; };
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
 
   useEffect(() => {
     if (Object.keys(departmentMap).length === 0) return;
     fetchUsers().then((users) => {
+      console.log(
+      'Users and department IDs:',
+      users.map((u) => ({
+      email: u.email,
+      department_id: u.department_id,
+      department_name: u.department_id
+      ? departmentMap[u.department_id]
+      : undefined,
+  }))
+);
       const mapped = users.map((u) => dbUserToRegistered(u, u.department_id ? departmentMap[u.department_id] : undefined));
       setRegisteredUsers(mapped);
     }).catch(() => {});
